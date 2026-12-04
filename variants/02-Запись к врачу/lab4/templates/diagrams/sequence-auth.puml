@@ -1,0 +1,31 @@
+@startuml sequence-auth
+title КНТ-1. Получение идентификатора и данных пациента при авторизации
+
+actor "Пациент" as Patient
+participant "Чат-бот МАХ\n(Сервис бизнес-логики)" as Bot
+participant "МИС БАРС" as MIS
+participant "ГИС ВО" as GIS
+
+Patient -> Bot : Ввод СНИЛС и номера телефона
+activate Bot
+
+Bot -> MIS : GET /patient_info (snils, phone, relatives=1, home_call=0, esia=0)
+activate MIS
+
+MIS -> GIS : Проверка данных пациента (до 3 мин)
+activate GIS
+GIS --> MIS : Результат проверки
+deactivate GIS
+
+alt Успех (HTTP 200, status="ok", result=1)
+    MIS --> Bot : 200 OK (agent_id, fname, iname, relatives)
+    Bot -> Bot : Сохранение связки MAX_ID и agent_id
+    Bot --> Patient : Открытие главного меню с приветствием
+else Отказ (HTTP 200, result=0 или таймаут > 3 мин)
+    MIS --> Bot : 200 OK (result=0 / "Ваши данные не найдены в картотеке...")
+    Bot --> Patient : Сообщение об ошибке и номер техподдержки\n(меню заблокировано)
+end
+
+deactivate MIS
+deactivate Bot
+@enduml
