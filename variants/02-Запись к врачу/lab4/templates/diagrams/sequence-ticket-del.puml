@@ -1,0 +1,24 @@
+@startuml sequence-ticket-del
+title КНТ-4. Отмена записи на приём
+
+actor "Пациент" as Patient
+participant "Чат-бот МАХ\n(Сервис бизнес-логики)" as Bot
+participant "МИС БАРС" as MIS
+
+Patient -> Bot : Двукратное подтверждение отмены записи
+activate Bot
+
+Bot -> Bot : Проверка времени до начала приёма (>= 30 мин)
+
+alt Успех (до приёма >= 30 мин и HTTP 200, status="ok")
+    Bot -> MIS : POST /ticket_del (slot_id, agent_id)
+    activate MIS
+    MIS --> Bot : 200 OK (status="ok", id=null)
+    deactivate MIS
+    Bot --> Patient : Уведомление об успешной отмене записи
+else Отказ (до приёма < 30 мин или HTTP 200, status="error")
+    Bot --> Patient : Блокировка отмены ("Запись на услугу обработана, отмена невозможна" или < 30 мин до приёма)
+end
+
+deactivate Bot
+@enduml

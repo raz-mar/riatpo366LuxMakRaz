@@ -1,0 +1,23 @@
+@startuml sequence-stat-sp
+title КНТ-5. Передача обезличенных статистических событий в Сервис СП Минцифры
+
+participant "Чат-бот МАХ /\nСервис логирования" as Bot
+participant "Сервис СП Минцифры\n(tracker-s2s.my.com)" as StatSP
+
+Bot -> Bot : Формирование JSON без ПДн\n(customUserId, customEventName, bot_name, region, eventTimestamp)
+activate Bot
+
+Bot -> StatSP : POST /v1/customEvent/?idApp=<ID>\n(Header Authorization: <TOKEN>)
+activate StatSP
+
+alt Успех (HTTP 200)
+    StatSP --> Bot : 200 OK {"message": "ОK"}
+    Bot -> Bot : Отметка события как доставленного
+else Отказ (HTTP 400 / 403 / 404 / 500 или сбой связи)
+    StatSP --> Bot : 4xx / 5xx {"error": "..."} или таймаут
+    Bot -> Bot : Логирование ошибки и постановка на повторную отправку (до 24 часов)
+end
+
+deactivate StatSP
+deactivate Bot
+@enduml

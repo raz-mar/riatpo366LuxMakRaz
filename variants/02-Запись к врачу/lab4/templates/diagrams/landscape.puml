@@ -1,11 +1,30 @@
 @startuml landscape
-title Контур систем. <название кейса>
+title Контур систем. Запись к врачу через мессенджер МАХ
 
-actor "<роль>" as Role
-component "<система>" as System
-database "<хранилище или смежная система>" as External
+actor "Пациент" as Patient
+actor "Врач" as Doctor
 
-Role --> System
-System --> External : что передаётся
+component "Чат-бот записи к врачу\n(Сервис бизнес-логики)" as Bot
+
+database "МИС БАРС\nраспределенная система БД" as MIS
+component "Платформа мессенджера МАХ\n(Bot API / Bridge API)" as MAX
+component "ГИС ВО / ЕСИА" as GIS
+component "Сферум (VK Звонки) /\nTrueConf (Сервер ВКС)" as VKS
+component "Сервис СП" as StatSP
+
+Patient --> MAX : команды, СНИЛС, телефон,\nвыбор слота, запросы
+MAX --> Bot : callback-сообщения, user_id (MAX_ID)
+Bot --> MAX : меню, слоты, напоминания,\nссылка на ТМК, файл ЛН
+
+Bot --> MIS : REST API (patient_info, lpu, resources,\nschedule_data, ticket_add, ticket_del,\nticket_info, get_patient_visits)
+MIS --> Bot : данные карты, расписание, статус записи,\nссылка ВКС, base64-файл ЛН
+
+MIS --> GIS : проверка данных пациента (до 3 мин)
+MIS --> VKS : регистрация пользователя и конференции,\nполучение ссылки на ТМК
+Doctor --> MIS : ведение расписания, протокол ТМК,\nзакрытие ЛН
+Doctor --> VKS : проведение онлайн-консультации
+Patient --> VKS : подключение к ТМК по ссылке
+
+Bot --> StatSP : REST API POST /v1/customEvent\nобезличенные события статистики
 
 @enduml
