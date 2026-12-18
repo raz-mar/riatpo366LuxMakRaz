@@ -1,0 +1,24 @@
+@startuml sequence-ticket-add
+title КНТ-3. Создание записи на очный приём или ТМК
+
+actor "Пациент" as Patient
+participant "Чат-бот МАХ\n(Сервис бизнес-логики)" as Bot
+participant "МИС БАРС" as MIS
+
+Patient -> Bot : Выбор слота и подтверждение записи
+activate Bot
+
+Bot -> MIS : POST /ticket_add (agent_id, resource_id, rec_date, type_advice=4)
+activate MIS
+
+alt Успех (HTTP 200, status="ok", заполнен slot_id)
+    MIS --> Bot : 200 OK (slot_id, booked="false")
+    Bot --> Patient : Подтверждение записи (дата, время, кабинет)
+else Отказ (HTTP 200, status="error", заполнен message)
+    MIS --> Bot : 200 OK (status="error", message="Выбранное Вами время уже занято..." / "Пациент находится на стационарном лечении...")
+    Bot --> Patient : Отклонение записи и вывод причины отказа
+end
+
+deactivate MIS
+deactivate Bot
+@enduml
